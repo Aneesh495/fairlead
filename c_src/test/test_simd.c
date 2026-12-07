@@ -33,6 +33,36 @@ static void test_itch_fast_parse(void) {
     assert(success);
     assert(out.message_type == 'A');
     assert(out.buy_sell_indicator == 'B');
+
+    /* Numeric fields are big-endian on the wire and must come out in host order. */
+    static const uint8_t add_order[36] = {
+        'A',
+        0x01, 0x02,                                     /* stock locate 258 */
+        0x03, 0x04,                                     /* tracking number 772 */
+        0x00, 0x00, 0x0B, 0xAD, 0xF0, 0x0D,             /* timestamp (raw) */
+        0x00, 0x00, 0x00, 0x00, 0x00, 0xBC, 0x61, 0x4E, /* order ref 12345678 */
+        'S',
+        0x00, 0x00, 0x01, 0xF4,                         /* shares 500 */
+        'M', 'S', 'F', 'T', ' ', ' ', ' ', ' ',
+        0x00, 0x16, 0xED, 0xE4                          /* price 1502692 = 150.2692 */
+    };
+    success = fairlead_parse_itch_add_order(add_order, sizeof(add_order), &out);
+    assert(success);
+    assert(out.stock_locate == 258);
+    assert(out.tracking_number == 772);
+    assert(out.timestamp_bytes[2] == 0x0B && out.timestamp_bytes[5] == 0x0D);
+    assert(out.order_reference_number == 12345678ULL);
+    assert(out.buy_sell_indicator == 'S');
+    assert(out.shares == 500);
+    assert(memcmp(out.stock, "MSFT    ", 8) == 0);
+    assert(out.price == 1502692);
+
+    /* Truncated buffers and other message types are rejected. */
+    assert(!fairlead_parse_itch_add_order(add_order, 35, &out));
+    uint8_t not_add[36];
+    memcpy(not_add, add_order, sizeof(not_add));
+    not_add[0] = 'E';
+    assert(!fairlead_parse_itch_add_order(not_add, sizeof(not_add), &out));
     printf("  [PASS] test_itch_fast_parse\n");
 }
 

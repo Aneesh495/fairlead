@@ -16,7 +16,7 @@ uint32_t fairlead_crc32c(const uint8_t *data, size_t length);
 int64_t fairlead_vector_scan_volume(const int64_t *prices, const int64_t *quantities,
                                     size_t count, int64_t price_threshold, bool is_buy);
 
-// Zero-copy binary NASDAQ ITCH 5.0 order add unpacker
+// NASDAQ ITCH 5.0 Add Order decoder: big-endian wire integers are returned in host byte order
 #pragma pack(push, 1)
 typedef struct {
     char message_type;
