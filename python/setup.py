@@ -7,6 +7,7 @@ setup(
     author="Aneesh Krishna",
     packages=find_packages(),
     python_requires=">=3.9",
+    license_files=["LICENSE"],
     install_requires=[],
     entry_points={
         "console_scripts": [
