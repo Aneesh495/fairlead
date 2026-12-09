@@ -22,6 +22,8 @@ class MarketScenarios:
             raise ValueError("Quotes list cannot be empty")
 
         symbol = quotes[0].symbol
+        if any(q.symbol != symbol for q in quotes):
+            raise ValueError("Quotes must all refer to the same symbol")
         max_bid = max(q.bid_price for q in quotes)
         min_ask = min(q.ask_price for q in quotes)
 

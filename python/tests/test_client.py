@@ -29,6 +29,12 @@ class TestFairleadClientSDK(unittest.TestCase):
         self.assertAlmostEqual(q.spread, 0.02, places=4)
         self.assertAlmostEqual(q.midpoint, 410.11, places=4)
 
+    def test_scenario_synthesis_rejects_mixed_symbols(self):
+        aapl, *_ = MarketScenarios.create_liquid_equities_quote_set("AAPL", 180.00)
+        msft, *_ = MarketScenarios.create_liquid_equities_quote_set("MSFT", 410.00)
+        with self.assertRaisesRegex(ValueError, "same symbol"):
+            MarketScenarios.synthesize_nbbo([aapl, msft])
+
     def test_scenario_synthesis(self):
         quotes = MarketScenarios.create_liquid_equities_quote_set("AAPL", 180.00)
         nbbo = MarketScenarios.synthesize_nbbo(quotes)
