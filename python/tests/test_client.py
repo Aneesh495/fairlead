@@ -1,8 +1,28 @@
 import unittest
+from unittest.mock import patch
+
+from fairlead.client import FairleadClient
 from fairlead.models import Order, Quote, NBBO
 from fairlead.scenarios import MarketScenarios
 
 class TestFairleadClientSDK(unittest.TestCase):
+    def test_health_url_supports_ipv6_literals_and_other_hosts(self):
+        for host, expected in (
+            ("::1", "[::1]"),
+            ("[::1]", "[::1]"),
+            ("127.0.0.1", "127.0.0.1"),
+            ("localhost", "localhost"),
+        ):
+            with self.subTest(host=host):
+                client = FairleadClient(host, 8081)
+                with patch("fairlead.client.urllib.request.urlopen") as request:
+                    request.return_value.__enter__.return_value.read.return_value = b'{"ok": true}'
+                    self.assertEqual(client.get_health(), {"ok": True})
+                    self.assertEqual(
+                        request.call_args.args[0].full_url,
+                        f"http://{expected}:8081/api/v1/health",
+                    )
+
     def test_order_creation_and_defaults(self):
         o = Order(
             order_id="ORD-001",
