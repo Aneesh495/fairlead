@@ -10,7 +10,9 @@ class FairleadClient:
     def __init__(self, host: str = "127.0.0.1", port: int = 8080):
         self.host = host
         self.port = port
-        self.base_url = f"http://{host}:{port}"
+        # URL authorities need brackets around a bare IPv6 literal.
+        authority = f"[{host}]" if ":" in host and not host.startswith("[") else host
+        self.base_url = f"http://{authority}:{port}"
 
     def get_health(self) -> Dict[str, Any]:
         url = f"{self.base_url}/api/v1/health"
