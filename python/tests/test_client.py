@@ -1,9 +1,12 @@
+from contextlib import redirect_stdout
+from io import StringIO
 import unittest
 from unittest.mock import patch
 
 from fairlead.client import FairleadClient
 from fairlead.models import Order, Quote, NBBO
 from fairlead.scenarios import MarketScenarios
+from fairlead import tui
 
 class TestFairleadClientSDK(unittest.TestCase):
     def test_health_url_supports_ipv6_literals_and_other_hosts(self):
@@ -22,6 +25,17 @@ class TestFairleadClientSDK(unittest.TestCase):
                         request.call_args.args[0].full_url,
                         f"http://{expected}:8081/api/v1/health",
                     )
+
+    def test_sample_dashboard_does_not_present_live_or_certified_metrics(self):
+        output = StringIO()
+        with redirect_stdout(output):
+            tui.render_dashboard("AAPL", 0)
+        report = output.getvalue()
+        self.assertIn("SIMULATED DATA", report)
+        self.assertIn("ILLUSTRATIVE METRICS", report)
+        self.assertIn("NBBO:", report)
+        self.assertNotIn("SEC 15c3-5: 100% PASS", report)
+        self.assertNotIn("Reg NMS: SYNCHRONIZED", report)
 
     def test_order_creation_and_defaults(self):
         o = Order(
