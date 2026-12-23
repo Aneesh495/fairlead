@@ -69,6 +69,20 @@ class TestFairleadClientSDK(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "same symbol"):
             MarketScenarios.synthesize_nbbo([aapl, msft])
 
+    def test_scenario_rejects_duplicate_venues_and_invalid_quote_values(self):
+        from dataclasses import replace
+        a, b, *_ = MarketScenarios.create_liquid_equities_quote_set()
+        for quote, reason in ((replace(b, venue=a.venue), "unique venue"),
+                              (replace(b, bid_price=float("nan")), "price"),
+                              (replace(b, ask_price=float("inf")), "price"),
+                              (replace(b, bid_size=-1), "size"),
+                              (replace(b, ask_size=True), "size"),
+                              (replace(b, ask_size=2.5), "size")):
+            with self.subTest(quote=quote), self.assertRaisesRegex(ValueError, reason):
+                MarketScenarios.synthesize_nbbo([a, quote])
+        result = MarketScenarios.synthesize_nbbo([a,b])
+        self.assertEqual(result.best_bid_size, a.bid_size + b.bid_size)
+
     def test_scenario_synthesis(self):
         quotes = MarketScenarios.create_liquid_equities_quote_set("AAPL", 180.00)
         nbbo = MarketScenarios.synthesize_nbbo(quotes)

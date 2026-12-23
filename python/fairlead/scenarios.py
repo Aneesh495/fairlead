@@ -3,6 +3,7 @@ Market scenario generators for simulating multi-venue liquidity conditions.
 """
 
 from typing import List
+import math
 from .models import Quote, NBBO
 
 class MarketScenarios:
@@ -24,6 +25,14 @@ class MarketScenarios:
         symbol = quotes[0].symbol
         if any(q.symbol != symbol for q in quotes):
             raise ValueError("Quotes must all refer to the same symbol")
+        if len({q.venue for q in quotes}) != len(quotes):
+            raise ValueError("Quotes must have a unique venue per symbol")
+        for q in quotes:
+            if any(type(price) not in (int, float) or not math.isfinite(price)
+                   for price in (q.bid_price, q.ask_price)):
+                raise ValueError("Quote price must be finite")
+            if any(type(size) is not int or size < 0 for size in (q.bid_size, q.ask_size)):
+                raise ValueError("Quote size must be a nonnegative integer")
         max_bid = max(q.bid_price for q in quotes)
         min_ask = min(q.ask_price for q in quotes)
 
